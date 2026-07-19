@@ -12,6 +12,8 @@ description: >
 
 # Agent Health Audit Playbook
 
+**Last verified:** 2026-07-19
+
 Most agent health incidents fall into four categories: platform failure (infra-wide, not the
 agent's fault), adapter misconfiguration (broken env or bad config), instruction/code defect
 (the agent is doing something wrong consistently), and trust violations (fabricated outputs,
@@ -148,6 +150,9 @@ For suspected fabricated outputs or phantom agents:
 - Include: number of agents affected, shared error pattern, first failure timestamp, any recent deploys or config changes in that window.
 - Set the health audit issue to `blocked` with the child as the blocker.
 - Do not attempt to fix individual agents until the platform issue is resolved.
+- After the platform issue is resolved, dispatch a smoke-test run for every affected agent and confirm each run succeeds. This is mandatory: an agent's next successful run clears its stale `errorReason`.
+- Do not try to clear the field with `PATCH /api/agents/{id}` and `{"errorReason": null}`. `errorReason` is platform-managed, and the patch is silently ignored.
+- Confirm the successful smoke tests cleared the affected agents' stale `errorReason` values before closing remediation. Values left in place can re-fire the Correlated Agent Failure Tripwire (routine `6e5cdedb-1e7b-49b9-b0cf-e158936b24e2`). Its provider-mismatch staleness filter ([TEC-7014](/TEC/issues/TEC-7014)) suppresses known-provider mismatches, but unknown-signature stale errors still alert.
 
 ### Path E: Fabrication / trust violation
 
